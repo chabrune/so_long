@@ -28,7 +28,7 @@ char	**map_read(int fd, t_map *map, t_data *data)
 		ft_lstadd_back(&list, tmp);
 		line = get_next_line(fd);
 	}
-	map->maps = calloc(sizeof(char *), ft_lstsize(list) + 1);
+	map->maps = calloc(ft_lstsize(list) + 1, sizeof(char *));
 	if (!map->maps)
 		return (NULL);
 	map->y = ft_lstsize(list);
@@ -38,9 +38,12 @@ char	**map_read(int fd, t_map *map, t_data *data)
 		map->maps[i++] = ft_strdup(tmp->content);
 		tmp = tmp->next;
 	}
-	free(tmp);
-	free(list);
-	free(line);
+	ft_lstclear(&list, free);
+	if (i == 0)
+	{
+		free(map->maps);
+		return (NULL);
+	}
 	map->x = ft_strlen_sl(*map->maps);
 	data->map.maps = map->maps;
 	return (map->maps);
@@ -56,7 +59,8 @@ void	ft_check_error(int ac, t_map map, char *s, t_data *data)
 		print_error("Map invalide rectangle", data);
 	if (check_full_one(map) == -1)
 		print_error("Map invalide 1", data);
-	check_p_position(data);
+	if (check_p_position(data) == -1)
+		print_error("Position de départ invalide", data);
 	if (check_letter(data) == -1)
 		print_error("Letter invalide", data);
 }
@@ -66,7 +70,7 @@ void	print_error(char *msg, t_data *data)
 	ft_printf("Error\n");
 	ft_putstr(msg);
 	free(data);
-	exit(0);
+	exit(EXIT_FAILURE);
 }
 
 int	main(int argc, char **argv)
@@ -75,18 +79,26 @@ int	main(int argc, char **argv)
 	t_map	map;
 	t_data	*data;
 
-	data = malloc(sizeof(t_data));
-	fd = open(argv[1], O_RDWR);
-	if (fd == -1 || !read(fd, "1", 1))
-		return (ft_printf("Error\nFichier vide"));
+	if (argc != 2)
+		return (1);
+	fd = open(argv[1], O_RDONLY);
+	if (fd == -1)
+		return (perror(argv[1]), 1);
+	data = calloc(1, sizeof(t_data));
+	if (!data)
+		return (close(fd), 1);
 	map.maps = map_read(fd, &map, data);
+	close(fd);
+	if (!map.maps || !map.x)
+		print_error("Carte vide", data);
 	set_data(data, map);
 	ft_check_error(argc, map, argv[1], data);
 	if (flood_fill(*data, &map, argv[1]) == -1)
-		print_error("Map invalide", data);
+		print_error("Carte inaccessible", data);
 	open_window(data);
-	close(fd);
+	for (int row = 0; map.maps[row]; row++)
+		free(map.maps[row]);
+	free(map.maps);
 	free(data);
-	free(&map);
 	return (0);
 }

@@ -30,90 +30,31 @@ void	hook(mlx_key_data_t keydata, void *param)
 		ft_key_d(data);
 }
 
-void	ft_key_w(t_data *data)
+static void	move_player(t_data *data, int dx, int dy)
 {
-	int	x;
-	int	y;
+	mlx_instance_t *player = &data->perso->instances[0];
+	int x = player->x / 64 + dx;
+	int y = player->y / 64 + dy;
+	char *cell = &data->map.maps[y][x];
 
-	x = data->perso->instances[0].x / 64;
-	y = data->perso->instances[0].y / 64;
-	if (data->map.maps[y - 1][x] != '1')
+	if (*cell == '1')
+		return ;
+	player->x = x * 64;
+	player->y = y * 64;
+	ft_printf("Vous avez fait %d pas\n", ++data->foot_count);
+	if (*cell == 'C')
 	{
-		data->perso->instances[0].y -= 64;
-		data->foot_count++;
-		ft_printf("Vous avez fait %d pas\n", data->foot_count);
-		// if (x != data->perso->instances[0].x / 64
-		// 	|| y != data->perso->instances[0].y / 64)
-		// 	ft_collect(data);
-		if (data->map.maps[(data->perso->instances[0].y / 64)] \
-			[data->perso->instances[0].x / 64] == 'E'
-			&& data->check_C == 0)
-			mlx_close_window(data->mlx);
+		*cell = '0';
+		data->check_C--;
+		for (size_t i = 0; i < data->col->count; i++)
+			if (data->col->instances[i].x == player->x && data->col->instances[i].y == player->y)
+				data->col->instances[i].enabled = false;
 	}
+	else if (*cell == 'E' && data->check_C == 0)
+		mlx_close_window(data->mlx);
 }
 
-void	ft_key_s(t_data *data)
-{
-	int	x;
-	int	y;
-
-	x = data->perso->instances[0].x / 64;
-	y = data->perso->instances[0].y / 64;
-	if (data->map.maps[y + 1][x] != '1')
-	{
-		data->perso->instances[0].y += 64;
-		data->foot_count++;
-		ft_printf("Vous avez fait %d pas\n", data->foot_count);
-		// if (x != data->perso->instances[0].x / 64
-		// 	|| y != data->perso->instances[0].y / 64)
-		// 	ft_collect(data);
-		if (data->map.maps[(data->perso->instances[0].y / 64)] \
-			[data->perso->instances[0].x / 64] == 'E'
-			&& data->check_C == 0)
-			mlx_close_window(data->mlx);
-	}
-}
-
-void	ft_key_a(t_data *data)
-{
-	int	x;
-	int	y;
-
-	x = data->perso->instances[0].x / 64;
-	y = data->perso->instances[0].y / 64;
-	if (data->map.maps[y][x - 1] != '1')
-	{
-		data->perso->instances[0].x -= 64;
-		data->foot_count++;
-		ft_printf("Vous avez fait %d pas\n", data->foot_count);
-		// if (x != data->perso->instances[0].x / 64
-		// 	|| y != data->perso->instances[0].y / 64)
-		// 	ft_collect(data);
-		if (data->map.maps[(data->perso->instances[0].y / 64)] \
-			[data->perso->instances[0].x / 64] == 'E'
-			&& data->check_C == 0)
-			mlx_close_window(data->mlx);
-	}
-}
-
-void	ft_key_d(t_data *data)
-{
-	int	x;
-	int	y;
-
-	x = data->perso->instances[0].x / 64;
-	y = data->perso->instances[0].y / 64;
-	if (data->map.maps[y][x + 1] != '1')
-	{
-		data->perso->instances[0].x += 64;
-		data->foot_count++;
-		ft_printf("Vous avez fait %d pas\n", data->foot_count);
-		// if (x != data->perso->instances[0].x / 64
-		// 	|| y != data->perso->instances[0].y / 64)
-		// 	ft_collect(data);
-		if (data->map.maps[(data->perso->instances[0].y / 64)] \
-			[data->perso->instances[0].x / 64] == 'E'
-			&& data->check_C == 0)
-			mlx_close_window(data->mlx);
-	}
-}
+void	ft_key_w(t_data *data) { move_player(data, 0, -1); }
+void	ft_key_s(t_data *data) { move_player(data, 0, 1); }
+void	ft_key_a(t_data *data) { move_player(data, -1, 0); }
+void	ft_key_d(t_data *data) { move_player(data, 1, 0); }

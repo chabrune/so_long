@@ -14,13 +14,9 @@
 
 int	check_error_name(char *s)
 {
-	int	i;
+	size_t len = strlen(s);
 
-	i = 0;
-	while (s[i])
-		i++;
-	if ((s[i - 1] != 'r' && s[i - 2] != 'e' && s[i - 3] != 'b'
-			&& s[i - 4] != '.') || ft_strlen_sl(s) < 4)
+	if (len < 4 || strcmp(s + len - 4, ".ber") != 0)
 		return (-1);
 	return (0);
 }

@@ -1,70 +1,46 @@
-# **************************************************************************** #
-#                                                                              #
-#                                                         :::      ::::::::    #
-#    Makefile                                           :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: chabrune <charlesbrunet51220@gmail.com>    +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2022/12/13 16:34:11 by chabrune          #+#    #+#              #
-#    Updated: 2023/01/19 17:04:49 by chabrune         ###   ########.fr        #
-#                                                                              #
-# **************************************************************************** #
+NAME = so_long
+CC = gcc
+CFLAGS = -Wall -Wextra -Werror -g
+LIBFT_DIR ?= ../libft
+CPPFLAGS += -I$(LIBFT_DIR)
+LIBS = $(LIBFT_DIR)/libft.a
+PRINTF_DIR ?= ../printf
+CPPFLAGS += -I$(PRINTF_DIR)
+LIBS += $(PRINTF_DIR)/libftprintf.a
+MLX_DIR ?= ../MLX42
+MLX_LIB ?= $(MLX_DIR)/build/libmlx42.a
+CPPFLAGS += -I$(MLX_DIR)/include
+LDLIBS += -lglfw -lm
+ifeq ($(shell uname -s),Linux)
+LDLIBS += -ldl -pthread
+endif
+SRCS = so_long.c utils.c get_next_line.c get_next_line_utils.c graph.c key_hook.c check_error.c check_error2.c
+OBJS = $(SRCS:.c=.o)
 
+all: $(NAME)
 
+$(NAME): $(OBJS) $(LIBS)
+	$(CC) $(CFLAGS) $(OBJS) $(LIBS) $(MLX_LIB) $(LDLIBS) -o $@
 
-#######################################################
-###### ARGUMENTS
+$(OBJS): so_long.h get_next_line.h
 
-NAME    	=       so_long
-CFLAGS  	=       -Wextra -Wall -Werror -g3
-CC      	=       gcc
-MLX42   	=       "../MLX42/libmlx42.a" -I include -lglfw -L "/Users/chabrune/.brew/opt/glfw/lib"
-# "/Users/chabrune/.brew/opt/glfw/lib"
-# "/usr/local/Cellar/glfw/3.3.8/lib"
-RM      	=       rm -rf
-FT_PRINTF 	=	"../ft_printf/libftprintf.a"
-LIBFT		=	"../libft/libft.a"
-OBJS    	=       $(SRCS:.c=.o)
+$(LIBFT_DIR)/libft.a: FORCE
+	$(MAKE) -C $(LIBFT_DIR) bonus
 
-#######################################################
-###### SOURCES
+$(PRINTF_DIR)/libftprintf.a: FORCE
+	$(MAKE) -C $(PRINTF_DIR)
 
-SRCS       	=	so_long.c \
-
-TASOEUR		= 	utils.c \
-				get_next_line.c \
-				get_next_line_utils.c \
-				graph.c \
-				key_hook.c \
-				check_error.c \
-				check_error2.c
-
-#######################################################
-###### RULES
-
-.c.o:
-			gcc ${CFLAGS} -I include -I ../MLX42/include -c $< -o $(<:.c=.o)
-
-all:		${NAME}
-
-${NAME}:	${OBJS}
-			${MAKE} -C ../libft bonus
-			${MAKE} -C ../ft_printf
-			gcc ${CFLAGS} ${FT_PRINTF} ${LIBFT} ${TASOEUR} ${OBJS} ${MLX42} -o ${NAME}
-
-debug:		fclean ${OBJS}
-			${MAKE} -C ../libft bonus
-			${MAKE} -C ../ft_printf
-			gcc ${CFLAGS} -fsanitize=address ${FT_PRINTF} ${LIBFT} ${TASOEUR} ${OBJS} ${MLX42} -o ${NAME}
+debug:
+	$(MAKE) fclean
+	$(MAKE) CFLAGS="$(CFLAGS) -fsanitize=address"
 
 clean:
-			${RM} ${OBJS}
-			${MAKE} -C ../ft_printf clean
+	$(RM) $(OBJS)
 
-fclean:		clean
-			${RM} ${NAME}
-			${MAKE} -C ../ft_printf fclean
+fclean: clean
+	$(RM) $(NAME)
 
-re:			fclean all
+re: fclean
+	$(MAKE) all
 
-.PHONY:		all clean re fclean
+.PHONY: all clean fclean re debug FORCE

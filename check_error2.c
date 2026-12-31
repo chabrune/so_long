@@ -14,33 +14,36 @@
 
 int	flood_fill(t_data data, t_map *map, char *path)
 {
-	int		fd;
-	int		collect;
-	char	**mapff;
+	int fd = open(path, O_RDONLY);
+	t_map copy = {0};
+	int result;
 
-	fd = open(path, O_RDWR);
-	mapff = map_read(fd, map, &data);
-	collect = f_fill(mapff, data.P_position.x, \
-		data.P_position.y);
-	if (collect != data.check_C)
+	(void)map;
+	if (fd == -1)
 		return (-1);
+	copy.maps = map_read(fd, &copy, &data);
 	close(fd);
-	free(mapff);
-	return (0);
+	if (!copy.maps)
+		return (-1);
+	result = f_fill(copy.maps, data.P_position.x, data.P_position.y);
+	for (int row = 0; copy.maps[row]; row++)
+		free(copy.maps[row]);
+	free(copy.maps);
+	return (result == data.check_C + 1 ? 0 : -1);
 }
 
-int	f_fill(char **mapff, int x, int y)
+int	f_fill(char **map, int x, int y)
 {
-	static int	i = 0;
+	char cell = map[x][y];
+	int count;
 
-	if (x < 0 || y < 0 || mapff[x][y] == '1')
+	if (cell == '1')
 		return (0);
-	if (mapff[x][y] == 'C')
-		i++;
-	mapff[x][y] = '1';
-	f_fill(mapff, x - 1, y);
-	f_fill(mapff, x + 1, y);
-	f_fill(mapff, x, y - 1);
-	f_fill(mapff, x, y + 1);
-	return (i);
+	count = (cell == 'C' || cell == 'E');
+	map[x][y] = '1';
+	count += f_fill(map, x - 1, y);
+	count += f_fill(map, x + 1, y);
+	count += f_fill(map, x, y - 1);
+	count += f_fill(map, x, y + 1);
+	return (count);
 }
